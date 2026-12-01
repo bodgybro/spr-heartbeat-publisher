@@ -29,7 +29,7 @@ def migrate_functions(source,direct,rocblock):
     tree=ast.parse(source);candidate=ast.parse(direct);replacements=[]
     functions=[n for n in tree.body if isinstance(n,ast.FunctionDef)]
     for n in candidate.body:
-        if not isinstance(n,ast.FunctionDef):continue
+        if not isinstance(n,ast.FunctionDef) or n.name not in {"_spr_direct_index_runtime","_spr_direct_index_one","_spr_index_background"}:continue
         found=[f for f in functions if f.name==n.name]
         if n.name=="_spr_direct_index_one":
             found=[f for f in found if "_spr_direct_index_runtime(" in (ast.get_source_segment(source,f) or "")]
@@ -154,6 +154,7 @@ def build(source_path, direct_path, roc_path, root=ROOT):
         os.chmod(stage,0o700)
         os.replace(stage,root)
     install(root)
+    write(root/"READY","verified private modular release\n")
 if __name__=="__main__":
     if len(sys.argv)==2 and sys.argv[1]=="install":install()
     elif len(sys.argv)==5 and sys.argv[1]=="migrate":build(*(P(s) for s in sys.argv[2:]))

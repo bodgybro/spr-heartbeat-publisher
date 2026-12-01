@@ -1,0 +1,17 @@
+name: Railway module migration tests
+on:
+  push:
+    paths:
+      - railway/modules/**
+      - .github/workflows/railway-modules.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m py_compile railway/modules/modularize.py railway/modules/spr_indexing.py
+          python3 railway/modules/test_modularize.py
