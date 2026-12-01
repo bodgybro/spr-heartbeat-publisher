@@ -151,5 +151,6 @@ class QueueRunner:
             except Exception as exc:self.log("[SPR QUEUE WORKER ERROR] "+type(exc).__name__,flush=True)
     def submit(self,jobs):
         self.queue.enqueue(jobs)
-        if jobs:self.drain()
-        self.start()
+        try:
+            if jobs:self.drain()
+        finally:self.start()
