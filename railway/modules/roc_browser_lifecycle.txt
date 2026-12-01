@@ -1,0 +1,40 @@
+    with SHAREPOINT_BROWSE_LOCK:
+        # Persistent Chromium may close its context after the previous
+        # report page closes. Never navigate another date on that context.
+        for report_date in targets:
+            _check_online_cancel()
+            _set_online_progress("ROC: checking "+report_date.isoformat()+" in SharePoint")
+            for attempt in range(2):
+                try:
+                    with sync_playwright() as p:
+                        browser=_launch_sharepoint_context(
+                            p,cfg,
+                            headless=str(os.environ.get("SPR_HEADLESS","0")).strip().lower() in
+                                ("1","true","yes","on"),
+                            ignore_https_errors=True,accept_downloads=True,
+                            args=["--window-size=900,650","--window-position=20,20"],
+                            no_viewport=True)
+                        try:
+                            if not roc_worker.process(browser, globals(), target_date=report_date):
+                                raise RuntimeError("ROC "+report_date.isoformat()+" verification failed")
+                            _check_online_cancel()
+                        finally:
+                            # A closed context is expected after a browser crash;
+                            # do not let cleanup hide the original exception.
+                            try:
+                                browser.close()
+                            except Exception:
+                                pass
+                    break
+                except Exception as exc:
+                    problem=str(exc).lower()
+                    context_closed=("target page" in problem or
+                                    "browser has been closed" in problem or
+                                    "context or browser has been closed" in problem)
+                    if not context_closed or attempt:
+                        raise
+                    print("[ROC DOMO] Browser context closed while processing "+
+                          report_date.isoformat()+"; reopening once",flush=True)
+                    _check_online_cancel()
+                finally:
+                    _wait_for_sharepoint_profile_release()
