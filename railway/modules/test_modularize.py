@@ -26,3 +26,38 @@ with tempfile.TemporaryDirectory() as t:
  except RuntimeError:pass
  else:raise AssertionError("tampered source accepted")
 print("RAILWAY_MODULE_ORDER_AND_INTEGRITY_TEST_PASS")
+
+direct="""def _spr_direct_index_runtime():
+    return '[DIRECT INDEX CANONICAL BUILDER VERIFIED]'
+def _spr_direct_index_one(job):
+    return _spr_direct_index_runtime()
+def _spr_index_background(jobs):
+    return '[DIRECT INDEX FIXED]'
+"""
+original="""def _spr_direct_index_runtime():
+    return 'old'
+def _spr_direct_index_one(job):
+    return _spr_direct_index_runtime()
+def _spr_index_background(jobs):
+    return '[DIRECT INDEX OLD]'
+def other_sharepoint_job():
+    with SHAREPOINT_BROWSE_LOCK:
+        pass
+def _roc_manual_check():
+    with SHAREPOINT_BROWSE_LOCK:
+        pass
+    dates=", ".join(d.isoformat() for d in targets)
+    _record_online_success("roc")
+    _spr_recovery_roc_success()
+saved=_spr_direct_index_one
+def _spr_direct_index_one(job):
+    return saved(job)
+"""
+roc='    with SHAREPOINT_BROWSE_LOCK:\n        for report_date in targets:\n            roc_worker.process(None)\n'
+fixed=m.migrate_functions(original,direct,roc)
+assert fixed.count('with SHAREPOINT_BROWSE_LOCK:')==2
+assert 'saved=_spr_direct_index_one' in fixed
+assert fixed.count('def _spr_direct_index_one(')==2
+assert 'CANONICAL BUILDER VERIFIED' in fixed
+assert 'for report_date in targets:' in fixed
+print("RAILWAY_ROC_LOCK_SCOPE_AND_INDEX_WRAPPER_TEST_PASS")

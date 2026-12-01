@@ -8,8 +8,8 @@ def _spr_direct_index_runtime():
     # npm also needs its cache and temporary files on the container disk.
     home=pathlib.Path("/app/spr-direct-indexer")
     home.mkdir(parents=True,exist_ok=True)
-    encoded=os.environ.get("SPR_DIRECT_INDEXER_JS_B64","").strip()
-    sha=os.environ.get("SPR_DIRECT_INDEXER_JS_SHA256","").strip()
+    encoded=os.environ.get("SPR_MODULE_INDEXER_JS_B64","").strip()
+    sha=os.environ.get("SPR_MODULE_INDEXER_JS_SHA256","").strip()
     if not encoded or len(sha)!=64:
         raise RuntimeError("Verified private Node indexer not configured")
     builder=base64.b64decode(encoded,validate=True)
