@@ -65,7 +65,7 @@ def prepare(v1,destination):
                 if name not in manifest["files"]:raise RuntimeError("V1 asset missing")
                 shutil.copyfile(v1/name,stage/name)
                 m["files"][name]=legacy.digest((stage/name).read_bytes())
-            for name in HELPERS:
+            for name in (*HELPERS,"install_v2.py","modularize.py","queue_status.py"):
                 shutil.copyfile(HERE/name,stage/name)
                 m["files"][name]=legacy.digest((stage/name).read_bytes())
             (stage/"manifest.json").write_text(json.dumps(m,indent=2)+"\n")
