@@ -1,0 +1,19 @@
+name: Railway independent index services candidate
+on:
+  push:
+    branches: [streamline-v2-20261202]
+  pull_request:
+    branches: [main]
+    paths: ['railway/modules/**','tests/test_railway_index_services.py','.github/workflows/railway-index-services-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compile and test independent private queue and mirror reconciliation
+        run: |
+          python3 -m py_compile railway/modules/index_queue.py railway/modules/mirror_reconciliation.py
+          python3 tests/test_railway_index_services.py
