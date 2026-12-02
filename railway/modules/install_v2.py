@@ -41,8 +41,14 @@ def verified_manifest(root):
         legacy.VERSION=VERSION
         manifest=legacy.verify(root)
     finally:legacy.VERSION=previous
-    for name in (*legacy.ASSETS,*HELPERS,"install_v2.py","modularize.py"):
+    for name in (*legacy.ASSETS,*HELPERS,"install_v2.py","modularize.py","scheduler_policy.py","scheduler-policy.json","scheduler-audit.json"):
         if name not in manifest["files"] or (root/name).is_symlink():raise RuntimeError("Missing or invalid dependency "+name)
+    # The offline preparation report proves literal compatibility only.
+    from scheduler_policy import audit_source,load
+    files={name:(root/name).read_text().splitlines(keepends=True) for name in manifest["files"] if name.endswith(".py")}
+    source="".join("".join(files[e["module"]][e["start"]:e["end"]]) for e in manifest["sequence"])
+    expected=audit_source(source,load(root/"scheduler-policy.json"))
+    if expected!=json.loads((root/"scheduler-audit.json").read_text()):raise RuntimeError("Scheduler compatibility record mismatch")
     return manifest
 
 def install(root,app=pathlib.Path("/app")):

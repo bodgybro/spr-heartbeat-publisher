@@ -13,7 +13,7 @@ class ReleaseTests(unittest.TestCase):
             assets=m.ASSETS
             try:
                 m.ASSETS=()
-                source=(P/"spr_indexing.py").read_text()+"\nprint('SYNTHETIC_V2_RUNTIME_OK',flush=True)\n"
+                source=(P/"spr_indexing.py").read_text()+"\nAUTO_RUN_TIMES = [(8,0),(12,0),(16,0),(22,0)]\ndef auto_update_scheduler():\n    for h,m in AUTO_RUN_TIMES:\n        start_background_update(site, roc_noon=(h==12 and m==0))\ndef publish_updater_status():\n    return {\"auto\":[\"08:00\",\"12:00\",\"16:00\",\"22:00\"]}\n"+"\nprint('SYNTHETIC_V2_RUNTIME_OK',flush=True)\n"
                 m.split(source,old);(old/"READY").write_text("synthetic")
                 v.prepare(old,new)
                 i.install(new,app)

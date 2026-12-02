@@ -5,6 +5,7 @@ This tool does not activate a release, overwrite v1, or change startup settings.
 """
 import ast, hashlib, json, os, pathlib, shutil, tempfile
 import modularize as legacy
+from scheduler_policy import audit_source, load as load_scheduler_policy
 
 HERE=pathlib.Path(__file__).resolve().parent
 V2="railway-modules-v2"
@@ -64,7 +65,11 @@ def prepare(v1,destination):
     if destination.exists():raise RuntimeError("Refusing to overwrite any existing release")
     if not (v1/"READY").is_file():raise RuntimeError("V1 readiness marker absent")
     manifest=legacy.verify(v1)
-    source=integrate(reconstruct(v1,manifest))
+    original=reconstruct(v1,manifest)
+    policy=load_scheduler_policy()
+    scheduler_audit=audit_source(original,policy)
+    source=integrate(original)
+    if audit_source(source,policy)!=scheduler_audit:raise RuntimeError('Candidate scheduler policy drift')
     with tempfile.TemporaryDirectory(dir=destination.parent,prefix=".v2-stage-") as tmp:
         stage=pathlib.Path(tmp)/"release"
         old_version,old_assets=legacy.VERSION,legacy.ASSETS
@@ -75,9 +80,11 @@ def prepare(v1,destination):
                 if name not in manifest["files"]:raise RuntimeError("V1 asset missing")
                 shutil.copyfile(v1/name,stage/name)
                 m["files"][name]=legacy.digest((stage/name).read_bytes())
-            for name in (*HELPERS,"install_v2.py","modularize.py","queue_status.py"):
+            for name in (*HELPERS,"install_v2.py","modularize.py","queue_status.py","scheduler_policy.py","scheduler-policy.json"):
                 shutil.copyfile(HERE/name,stage/name)
                 m["files"][name]=legacy.digest((stage/name).read_bytes())
+            (stage/"scheduler-audit.json").write_text(json.dumps(scheduler_audit,indent=2)+"\n")
+            m["files"]["scheduler-audit.json"]=legacy.digest((stage/"scheduler-audit.json").read_bytes())
             (stage/"manifest.json").write_text(json.dumps(m,indent=2)+"\n")
             legacy.verify(stage)
         finally:
