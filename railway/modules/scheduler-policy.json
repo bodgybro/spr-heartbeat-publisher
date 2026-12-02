@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "timezone": "Australia/Sydney",
+  "spr_roster_times": [
+    "08:00",
+    "12:00",
+    "16:00",
+    "22:00"
+  ],
+  "roc_scheduled_time": "12:00",
+  "platform_refresh": {
+    "owner": "website-platform-cron",
+    "window_start": "03:00",
+    "window_end_inclusive": "05:59",
+    "max_attempts": 3
+  }
+}

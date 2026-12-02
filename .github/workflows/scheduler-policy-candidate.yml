@@ -1,0 +1,20 @@
+name: Scheduler policy and private-runtime audit candidate
+on:
+  pull_request:
+    branches: [streamline-v2-20261202]
+    paths: ['railway/modules/**','tests/test_scheduler_policy.py','.github/workflows/scheduler-policy-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Validate schedule and v2 preparation compatibility
+        run: |
+          python -m unittest discover -s tests -p 'test_scheduler_policy.py' -v
+          python -m unittest discover -s tests -p 'test_railway_v2*.py' -v
+          python -m unittest discover -s railway/modules -p 'test_modularize.py' -v
+          echo SCHEDULER_POLICY_SOURCE_ONLY_VERIFIED
