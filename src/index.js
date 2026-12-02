@@ -1,3 +1,5 @@
+import { normalizeMonitor, privateMonitor } from "./monitor.js";
+
 const JSON_HEADERS = {
   "content-type": "application/json; charset=UTF-8",
   "access-control-allow-origin": "*",
@@ -235,6 +237,7 @@ async function heartbeatWorker(request, env) {
     last_update: Number(body?.last_update || 0),
     last_ok: body?.last_ok ?? null,
     last_message: String(body?.last_message || "").slice(0,1400),
+    monitor: normalizeMonitor(body?.monitor, now),
   };
   await env.SPR_COMMANDS.put("heartbeat", JSON.stringify(payload), { expirationTtl: 10800 });
   invalidateStatusCache();
@@ -305,6 +308,10 @@ export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, {status:204, headers:JSON_HEADERS});
     const url = new URL(request.url);
+    if (url.pathname === "/monitor/status") {
+      if (request.method !== "GET") return new Response(null, {status:405, headers:{allow:"GET","cache-control":"no-store"}});
+      return privateMonitor(request, env);
+    }
     if (request.method === "GET" && ["/","/status","/updater-status.json"].includes(url.pathname))
       return json(await status(env));
     if (request.method === "POST" && url.pathname === "/command") return queueCommand(request, env);
