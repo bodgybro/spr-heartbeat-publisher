@@ -1,7 +1,7 @@
 name: Railway independent index services candidate
 on:
   push:
-    branches: [streamline-v2-20261202]
+    branches: [streamline-v2-20261202, private-v2-runtime-preflight-20261202]
   pull_request:
     branches: [main]
     paths: ['railway/modules/**','tests/test_railway_index_services.py','.github/workflows/railway-index-services-candidate.yml']
@@ -19,4 +19,5 @@ jobs:
           python3 tests/test_railway_index_services.py
           python3 tests/test_railway_v2_preparation.py
           python3 tests/test_railway_v2_installation.py
+          python3 tests/test_railway_v2_private_contract.py
           bash -n railway/modules/start_v2.sh
