@@ -40,7 +40,7 @@ class IntegrationTests(unittest.TestCase):
     def test_prepares_without_activation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp);old=root/"v1";new=root/"v2"
-            source=(P/"spr_indexing.py").read_text()
+            source=(P/"spr_indexing.py").read_text()+"\nAUTO_RUN_TIMES = [(8,0),(12,0),(16,0),(22,0)]\ndef auto_update_scheduler():\n    for h,m in AUTO_RUN_TIMES:\n        start_background_update(site, roc_noon=(h==12 and m==0))\ndef publish_updater_status():\n    return {\"auto\":[\"08:00\",\"12:00\",\"16:00\",\"22:00\"]}\n"
             assets=m.ASSETS
             try:
                 m.ASSETS=()
@@ -50,7 +50,11 @@ class IntegrationTests(unittest.TestCase):
             finally:m.ASSETS=assets
             self.assertTrue((new/"PREPARED").is_file())
             self.assertFalse((new/"READY").exists())
+            self.assertTrue((new/"scheduler-audit.json").is_file())
             self.assertTrue((old/"READY").is_file())
             self.assertEqual(m.VERSION,"railway-modules-v1")
             with self.assertRaises(RuntimeError):v.prepare(old,new)
+            bad=root/"bad-v1";m.split(source.replace("h==12 and m==0","h==8 and m==0"),bad);(bad/"READY").write_text("synthetic")
+            with self.assertRaises(ValueError):v.prepare(bad,root/"blocked")
+            self.assertFalse((root/"blocked").exists())
 if __name__=="__main__":unittest.main()
