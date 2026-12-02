@@ -16,5 +16,5 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_scheduler_policy.py' -v
           python -m unittest discover -s tests -p 'test_railway_v2*.py' -v
-          python -m unittest discover -s railway/modules -p 'test_modularize.py' -v
+          python railway/modules/test_modularize.py
           echo SCHEDULER_POLICY_SOURCE_ONLY_VERIFIED
