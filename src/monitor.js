@@ -36,6 +36,7 @@ export function monitorSnapshot(heartbeat, now) {
     schema_version: 1,
     checked_at: now,
     worker_online: online,
+    updater_state: online ? (["idle", "updating", "starting", "error", "waiting", "sign_in_required"].includes(hb.state) ? hb.state : "unknown") : "offline",
     last_seen: seen,
     build: integer(hb.build),
     sharepoint_auth: auth,
