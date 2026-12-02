@@ -72,7 +72,7 @@ class IndexQueue:
                 db.execute("COMMIT")
             except BaseException:db.execute("ROLLBACK");raise
     def claim(self):
-        now=self.clock();today=date.fromtimestamp(now).isoformat()
+        now=self.clock()
         # Sydney clock drives operational priority, independent of host timezone.
         from datetime import datetime
         today=datetime.fromtimestamp(now,ZoneInfo("Australia/Sydney")).date().isoformat()

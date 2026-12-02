@@ -12,7 +12,7 @@ HELPERS=("index_queue.py","mirror_reconciliation.py")
 EXTRA="_spr_v2_queue_guard"
 def astkey(n):return ast.dump(n,include_attributes=False)
 
-BACKGROUND='''def _spr_index_background(jobs):
+BACKGROUND='''def _spr_v2_get_queue_runner():
     global _spr_v2_queue_runner
     with _spr_v2_queue_guard:
         if _spr_v2_queue_runner is None:
@@ -22,7 +22,10 @@ BACKGROUND='''def _spr_index_background(jobs):
                 _SPR_INDEX_RUNNING,
                 lambda job:_spr_direct_index_one(job),
                 lambda:_dual_release_connection())
-        runner=_spr_v2_queue_runner
+        return _spr_v2_queue_runner
+
+def _spr_index_background(jobs):
+    runner=_spr_v2_get_queue_runner()
     runner.submit(jobs)
 '''
 INITIAL='''import threading as _spr_v2_threading
@@ -36,8 +39,15 @@ def integrate(source):
     if EXTRA in source:raise RuntimeError("Already integrated")
     expected={n.name:astkey(n) for n in canonical.body if isinstance(n,ast.FunctionDef)}
     direct=next(n for n in revised.body if isinstance(n,ast.FunctionDef))
+    # Preserve the original bounded catch-up logic, but start the durable
+    # queue even when that scan finds no jobs, defers, or encounters an error.
+    startup=next(n for n in canonical.body if isinstance(n,ast.FunctionDef) and n.name=="_spr_direct_startup_catchup")
+    original_startup=ast.get_source_segment((HERE/"spr_indexing.py").read_text(),startup)
+    lines=original_startup.splitlines()
+    if lines[0]!="def _spr_direct_startup_catchup():":raise RuntimeError("Unexpected startup signature")
+    startup_body=lines[0]+"\n    try:\n"+"\n".join("    "+line if line.strip() else "" for line in lines[1:])+"\n    finally:\n        _spr_v2_get_queue_runner().start()\n"
     changes=[]
-    for name,body in (("_spr_direct_index_one",(HERE/"direct_index_v2.py").read_text()),("_spr_index_background",INITIAL+"\n"+BACKGROUND)):
+    for name,body in (("_spr_direct_index_one",(HERE/"direct_index_v2.py").read_text()),("_spr_index_background",INITIAL+"\n"+BACKGROUND),("_spr_direct_startup_catchup",startup_body)):
         found=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name and astkey(n)==expected[name]]
         if len(found)!=1:raise RuntimeError("V1 canonical preimage not unique: "+name)
         changes.append((found[0],body))
